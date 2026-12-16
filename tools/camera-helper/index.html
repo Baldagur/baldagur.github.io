@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Camera Helper</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -147,6 +147,14 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:60
 .conetitle{font-family:var(--f-display);font-size:20px;letter-spacing:.06em;text-transform:uppercase;margin:0}
 .legend2{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
 .sw{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+/* Custom resolution calculator */
+.pxrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end}
+@media (max-width:700px){.pxrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pxrow .btn{grid-column:1/-1;justify-content:center}}
+.pxrow .btn{height:38px}
+.pxout{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.pxout .ro .v{font-size:17px}
+.pxout .ro.big .v{font-size:22px}
+.pxout .copyunit{grid-column:1/-1}
 /* Forced perspective tab */
 .fpgrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
 @media (max-width:860px){.fpgrid{grid-template-columns:minmax(0,1fr)}}
@@ -177,6 +185,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:60
 .fpnotes b{color:var(--ink);font-weight:600}
 .fpnotes code{font-family:var(--f-mono);font-size:12.5px;color:var(--ink)}
 </style>
+</head><body>
 
 <div class="wrap">
   <header class="slate">
@@ -241,6 +250,16 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:60
               <tbody id="modes"></tbody>
             </table>
           </div>
+        </div>
+        <div class="card pxcalc">
+          <div class="conehead"><h3 class="conetitle">Custom resolution</h3><span class="note">Film back = pixels × pixel density. Works for any 1:1 crop the table doesn't list.</span></div>
+          <div class="pxrow">
+            <label class="f">Width (px)<input type="number" id="pc-w" min="1" step="1" value="7680"></label>
+            <label class="f">Height (px)<input type="number" id="pc-h" min="1" step="1" value="4320"></label>
+            <label class="f">Pixel density (mm/px)<input type="number" id="pc-pd" min="0" step="any" value="0.00439453"></label>
+            <button class="btn" id="pc-use" type="button" title="Fill in the selected camera's native pixel density">Use this camera's density</button>
+          </div>
+          <div class="pxout" id="pc-out"></div>
         </div>
       </div>
     </div>
@@ -542,6 +561,14 @@ const CAMS = [
  ["FF 6K → DCI 4K",4096,2160,35.70,18.80,"scaled"],
  ["FF 6K → UHD",3840,2160,33.40,18.80,"scaled"],
  ["S35 5K → UHD",3840,2160,23.50,13.20,"scaled"]]},
+{b:"Sony",m:"FX5",f:"Full Frame 5K",pd:0.0071915,approx:true,modes:[
+ ["FF 5K 3:2 Open Gate (X-OCN)",4992,3328,35.90,23.93,"calc"],
+ ["FF 5K 16:9",4992,2808,35.90,20.19,"calc"],
+ ["FF 5K 17:9",4992,2632,35.90,18.93,"calc"],
+ ["UHD XAVC from FF 5K 16:9",3840,2160,35.90,20.19,"scaled"],
+ ["DCI 4K XAVC from FF 5K 17:9",4096,2160,35.90,18.93,"scaled"],
+ ["FFc 3.8K 16:9 (4K 120p)",3840,2160,27.62,15.53,"calc"],
+ ["S35 3.2K 16:9",3264,1836,23.47,13.20,"calc"]]},
 {b:"Sony",m:"FX6",f:"Full Frame",approx:true,modes:[
  ["DCI 4K",4096,2160,35.70,18.80,"scaled"],
  ["UHD",3840,2160,35.70,20.10,"scaled"],
@@ -735,6 +762,13 @@ const CAMS = [
  ["C4K S35 pixel-by-pixel", 4096, 2160, 24.2, 12.76, "calc"],
  ["UHD S35 pixel-by-pixel", 3840, 2160, 22.69, 12.76, "calc"],
  ["Anamorphic 4K 4:3 S35", 3328, 2496, 19.66, 14.75, "calc"]]},
+{b:"Panasonic",m:"LUMIX SHX1",f:"Full Frame 6K box",pd:0.0059333,approx:true,modes:[
+ ["6K 3:2 RAW over HDMI", 6000, 4000, 35.60, 23.73, "calc"],
+ ["6K 3:2 Open Gate (BRAW / MOV)", 5952, 3968, 35.32, 23.54, "calc"],
+ ["6K 2.4:1", 5952, 2512, 35.32, 14.90, "calc"],
+ ["5.9K 16:9", 5888, 3312, 34.94, 19.65, "calc"],
+ ["5.8K 17:9 (BRAW / ProRes RAW)", 5760, 3040, 34.18, 18.04, "calc"],
+ ["C4K pixel-to-pixel crop", 4096, 2160, 24.30, 12.82, "calc"]]},
 // ---------- PHANTOM ----------
 {b:"Phantom",m:"Flex4K",f:"Super 35 high-speed",modes:[
  ["4K 16:9 native", 4096, 2304, 27.6, 15.5],
@@ -767,20 +801,30 @@ const CAMS = [
  ["Full sensor",1280,800,23.68,14.80],
  ["720p crop",1280,720,23.68,13.32]]},
 // ---------- DJI ----------
-{b:"DJI",m:"Ronin 4D 8K (Zenmuse X9-8K)",f:"Full Frame 8K",approx:true,modes:[
- ["8K 17:9",8192,4320,36.00,19.00],
- ["8K 2.39:1",8192,3432,36.00,15.08],
- ["4K DCI from FF",4096,2160,36.00,19.00,"scaled"],
- ["UHD from FF",3840,2160,33.75,19.00,"scaled"]]},
+{b:"DJI",m:"Ronin 4D 8K (Zenmuse X9-8K)",f:"Full Frame 8K",pd:0.00439453,approx:true,modes:[
+ ["8.1K 17:9 Full Frame",8192,4320,36.00,19.00],
+ ["8K 16:9 Full Frame",7680,4320,33.75,19.00,"calc"],
+ ["8K 2.39:1 Full Frame (ProRes RAW)",8192,3424,36.00,15.05],
+ ["5.5K 17:9 S35",5568,2952,24.47,12.97,"calc"],
+ ["5.2K 16:9 S35",5248,2952,23.06,12.97,"calc"],
+ ["4.1K 17:9 from FF",4096,2160,36.00,19.00,"scaled"],
+ ["4K 16:9 (UHD) from FF",3840,2160,33.75,19.00,"scaled"],
+ ["4.1K 17:9 S35 (ProRes / H.264)",4096,2160,24.57,12.96,"scaled"],
+ ["4K 16:9 S35 (ProRes / H.264)",3840,2160,24.57,13.82,"scaled"]]},
 {b:"DJI",m:"Ronin 4D 6K (Zenmuse X9-6K)",f:"Full Frame 6K",approx:true,modes:[
  ["6K 17:9",6016,3168,35.90,18.90],
  ["4K DCI from FF",4096,2160,35.90,18.90,"scaled"],
  ["UHD from FF",3840,2160,33.60,18.90,"scaled"]]},
-{b:"DJI",m:"Inspire 3 (Zenmuse X9-8K Air)",f:"Full Frame 8K drone",approx:true,modes:[
- ["8K 17:9",8192,4320,36.00,19.00],
- ["8K 2.39:1",8192,3432,36.00,15.08],
- ["4K DCI from FF",4096,2160,36.00,19.00,"scaled"],
- ["UHD from FF",3840,2160,33.75,19.00,"scaled"]]},
+{b:"DJI",m:"Inspire 3 (Zenmuse X9-8K Air)",f:"Full Frame 8K drone",pd:0.00439453,approx:true,modes:[
+ ["8.1K 17:9 Full Frame",8192,4320,36.00,19.00],
+ ["8K 16:9 Full Frame",7680,4320,33.75,19.00,"calc"],
+ ["8K 2.39:1 Full Frame (ProRes RAW)",8192,3424,36.00,15.05],
+ ["5.5K 17:9 S35",5568,2952,24.47,12.97,"calc"],
+ ["5.2K 16:9 S35",5248,2952,23.06,12.97,"calc"],
+ ["4.1K 17:9 from FF",4096,2160,36.00,19.00,"scaled"],
+ ["4K 16:9 (UHD) from FF",3840,2160,33.75,19.00,"scaled"],
+ ["4.1K 17:9 S35 (ProRes / H.264)",4096,2160,24.57,12.96,"scaled"],
+ ["4K 16:9 S35 (ProRes / H.264)",3840,2160,24.57,13.82,"scaled"]]},
 {b:"DJI",m:"Inspire 2 (Zenmuse X7)",f:"Super 35 6K drone",modes:[
  ["6K CinemaDNG", 6016, 3200, 23.5, 12.5],
  ["5.7K 16:9 CinemaDNG", 5760, 3240, 22.5, 12.7],
@@ -866,6 +910,8 @@ function renderCam(){
   $("cName").textContent=c.m;
   const nat=nativeOf(c);
   $("cFacts").innerHTML=`<span>Format <b>${c.f}</b></span><span>Max area <b>${fx(maxW)} × ${fx(maxH)} mm</b></span><span>Max res <b>${maxRes[1]} × ${maxRes[2]}</b></span>`+(nat?`<span>Pixel density <b>${c.pd?String(c.pd):pd(nat.mm)} mm/px</b>${c.pd?"":' <span class="note">(from max mode)</span>'}</span><span>Pitch <b>${fx(nat.pitch,2)} µm · ${fx(nat.dens,1)} px/mm</b></span><span>Max <b>${fx(nat.mp,1)} MP</b></span>`:`<span>Native density <b>not published</b> (scaled modes only)</span>`);
+  if(nat)$("pc-pd").value=+(c.pd||nat.mm).toPrecision(6);
+  if(window.pcReady)pcCalc();
   $("cFlag").innerHTML=c.approx?`<span class="pill">check · approximate</span>`:`<span class="pill ok">manufacturer spec</span>`;
   $("modes").innerHTML=c.modes.map((m,i)=>`<tr data-i="${i}" class="${i===state.mode?"sel":""}">
     <td class="lbl">${m[0]}${m[5]?` <span class="note">· ${m[5]==="calc"?"calculated from pixel density":m[5]}</span>`:""}</td>
@@ -970,7 +1016,7 @@ $("results").addEventListener("click",e=>{const r=e.target.closest("tr[data-c]")
 
 // ---- tabs / util ----
 const TABDESC={
-  cam:"<b>By camera.</b> Pick a camera to see every recording mode with its resolution and film back (sensor area in mm and inches). Click a row to highlight that area on the sensor and copy the width and height for Nuke, Maya, Blender or 3DEqualizer.",
+  cam:"<b>By camera.</b> Pick a camera to see every recording mode with its resolution and film back (sensor area in mm and inches). Click a row to highlight that area on the sensor and copy the width and height for Nuke, Maya, Blender or 3DEqualizer. For a resolution the table doesn't list, use Custom resolution below: it multiplies the pixels by the camera's pixel density.",
   res:"<b>By resolution.</b> Enter a plate size to find which cameras and modes record it. One number matches either side, W×H matches both, and the tolerance setting finds near matches. Click a result to open that camera.",
   lens:"<b>Match lens.</b> Pick the reference camera, its mode and lens, then the second camera. You get the focal length that gives the same framing, the nearest prime, and diagrams of both fields of view. Turn on Unlink cameras to set both lenses yourself and compare.",
   fp:"<b>Forced perspective.</b> Set how far the main character stands from the lens and how much bigger or smaller the other character should read. You get where to place them, the riser that lines up both pairs of feet, and the frame rate that sells their scale."
@@ -1089,13 +1135,33 @@ function drawCone(A,fA,B,fB,near,free){
     lensCalc()});
   $("lmatch").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;lensMatch=b.dataset.m;[...$("lmatch").querySelectorAll("[data-m]")].forEach(x=>x.setAttribute("aria-pressed",x===b));lensCalc()});
 })();
+// ---- custom resolution calculator ----
+function pcCalc(){
+  const w=+$("pc-w").value, h=+$("pc-h").value, d=+$("pc-pd").value;
+  if(!(w>0&&h>0&&d>0)){$("pc-out").innerHTML=`<p class="note">Enter a width, a height and a pixel density above zero.</p>`;return}
+  const W=w*d, H=h*d, m=["",w,h,W,H];
+  $("pc-out").innerHTML=`
+    <div class="ro big" style="grid-column:1/-1"><div class="k">Film back · ${w} × ${h}</div><div class="v">${fx(W,3)} × ${fx(H,3)} <small>mm</small></div></div>
+    <div class="ro"><div class="k">Inches</div><div class="v">${inch(W)} × ${inch(H)}</div></div>
+    <div class="ro"><div class="k">Aspect</div><div class="v">${aspect(w,h)}</div></div>
+    <div class="ro"><div class="k">Diagonal</div><div class="v">${fx(Math.hypot(W,H))} <small>mm</small></div></div>
+    <div class="ro"><div class="k">Crop vs full frame</div><div class="v">${crop(m)}</div></div>
+    <div class="copyunit"><div class="cu-label"><b>mm</b><span>Nuke, Blender, Houdini, C4D</span></div>
+      <button class="btn" data-copy="${fx(W,3)}">W <code>${fx(W,3)}</code></button><button class="btn" data-copy="${fx(H,3)}">H <code>${fx(H,3)}</code></button></div>
+    <div class="copyunit"><div class="cu-label"><b>in</b><span>Maya</span></div>
+      <button class="btn" data-copy="${inch(W)}">W <code>${inch(W)}</code></button><button class="btn" data-copy="${inch(H)}">H <code>${inch(H)}</code></button></div>`;
+}
+function pcUseCam(){const c=CAMS[state.cam], nat=nativeOf(c);if(nat){$("pc-pd").value=+nat.mm.toPrecision(6);pcCalc()}else toast("This camera has no native pixel density")}
+["pc-w","pc-h","pc-pd"].forEach(id=>$(id).addEventListener("input",pcCalc));
+$("pc-use").addEventListener("click",pcUseCam);
+$("pc-out").addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b)copy(b.dataset.copy)});
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),1600)}
 function copy(text){
   const done=()=>toast("Copied: "+text);
   try{navigator.clipboard.writeText(text).then(done,()=>fallback(text))}catch(e){fallback(text)}
   function fallback(v){const ta=document.createElement("textarea");ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){toast("Select and copy: "+v)}ta.remove()}
 }
-renderChips();renderList();renderCam();$("tabdesc").innerHTML=TABDESC.cam;
+renderChips();renderList();renderCam();window.pcReady=true;pcCalc();$("tabdesc").innerHTML=TABDESC.cam;
 </script>
 <script>
 // ---- forced perspective ----
@@ -1212,9 +1278,10 @@ renderChips();renderList();renderCam();$("tabdesc").innerHTML=TABDESC.cam;
       el('fp-rRiserS').textContent = `Their floor sits this far below the stage floor. Raise the main character's riser to ${fmtLen(r.rmMin)} to keep everyone at floor level or above.`;
     }
     const near = nearestCommon(r.fpsExact);
-    el('fp-rFps').textContent = fmtFps(near) + ' fps';
+    const exact = r.fpsExact < 30 ? +r.fpsExact.toFixed(1) : Math.round(r.fpsExact);
+    el('fp-rFps').textContent = exact + ' fps';
     el('fp-rFpsS').textContent = st.factor === 1 ? 'No change.' :
-      `Exact ${r.fpsExact.toFixed(2)} fps, plays back at ${(st.fps / r.fpsExact * 100).toFixed(0)}% speed. ${st.mode === 'big' ? 'Overcrank' : 'Undercrank'} for physical action only.`;
+      `Exact ${r.fpsExact.toFixed(2)} fps. Nearest standard speed: ${fmtFps(near)} fps. Plays back at ${(st.fps / r.fpsExact * 100).toFixed(0)}% speed. ${st.mode === 'big' ? 'Overcrank' : 'Undercrank'} for physical action only.`;
     draw(r);
     renderFormulas(r);
   }
